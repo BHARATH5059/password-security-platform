@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: password-security-platform-api
+    env: java
+    buildCommand: cd backend && mvn clean package -DskipTests
+    startCommand: java -jar backend/target/password-security-platform-1.0.0.jar
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_USERNAME
+        sync: false
+      - key: DATABASE_PASSWORD
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: DATASETS_PATH
+        value: ./datasets
+      - key: JAVA_OPTS
+        value: -Xmx512m -Xms256m
+    autoDeploy: true
+    plan: free

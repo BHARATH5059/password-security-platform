@@ -1,0 +1,68 @@
+version: '3.9'
+
+services:
+  # PostgreSQL database (local dev)
+  postgres:
+    image: postgres:15-alpine
+    container_name: passintel-db
+    environment:
+      POSTGRES_DB: password_security
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docs/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - passintel-network
+
+  # Spring Boot backend
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: passintel-backend
+    ports:
+      - "8080:8080"
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/password_security
+      DATABASE_USERNAME: postgres
+      DATABASE_PASSWORD: postgres
+      CORS_ORIGINS: http://localhost:3000
+      DATASETS_PATH: /app/datasets
+    volumes:
+      - ./datasets:/app/datasets
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - passintel-network
+    restart: unless-stopped
+
+  # React frontend (dev server)
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: passintel-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      REACT_APP_API_URL: http://localhost:8080
+    depends_on:
+      - backend
+    networks:
+      - passintel-network
+
+volumes:
+  postgres_data:
+
+networks:
+  passintel-network:
+    driver: bridge
